@@ -4082,7 +4082,7 @@ if ((S._n + v.id) % 4 === 0) {
   // ---------- Pace ----------
   // Every age costs roughly the same knowledge (the raw costs in data.js climb steeply), and KNOW_PACE speeds the
   // whole climb up, so a town can go from the Stone Age to the Future Age in roughly 60 to 100 days.
-  const KNOW_PACE = 2.5;
+  const KNOW_PACE = 2.8;
   const ERA_COST = { stone: 1, bronze: 0.9, iron: 0.5, classical: 0.34, medieval: 0.24, industrial: 0.15, electric: 0.1, modern: 0.07, future: 0.055 };
   const techCost = (t) => Math.max(20, Math.round(t.cost * (ERA_COST[t.era] || 1) / KNOW_PACE));
   // Strain: the longer a town lasts, the more often trouble finds it (disasters, crises, raids, illness) and the
@@ -4186,7 +4186,9 @@ if ((S._n + v.id) % 4 === 0) {
 
     updatePower(env);
     const adults = S.villagers.filter((v) => age(v) >= 14).length;
-    S.knowledge += adults * (0.03 + 0.012 * S.eraIdx) * 1.6 * (1 + fx('know'));
+    // Small towns get a leg up so they don't stall in the middle ages: they count as if they had closer to 10 grown-ups
+    const thinkers = adults + Math.max(0, 10 - adults) * 0.7;
+    S.knowledge += thinkers * (0.03 + 0.012 * S.eraIdx) * 1.6 * (1 + fx('know'));
     learnTech();
     if (S.elapsed >= S.weather.until) nextWeather(env);
     if ((env.isNight || (env.seasonIdx === 3 && env.light < 0.6)) && S.packs.length === 0 && S.villagers.length && chance(0.02 * dif('wolves') * B.wolves * (env.seasonIdx === 3 ? 2 : 1) * Math.max(0, 1 - S.eraIdx * 0.16) * wolfEase())) spawnPack(false);
@@ -5163,7 +5165,7 @@ if ((S._n + v.id) % 4 === 0) {
         for (const v of S.villagers) if (v.x > D.reach - 30) scatter(v, S.world.landMax, v.x - D.reach + 80);
       }
     } else if (type === 'sandstorm') {
-      D.until = S.elapsed + ri(14, 26) * HOUR;
+      D.until = S.elapsed + ri(8, 16) * HOUR;
       D.shelter = true;
       S.weather = { type: 'cloudy', until: D.until, forceSnow: false };
       for (const b of S.buildings) if (b.type === 'field' && b.crop) { b.crop.stage = 0; b.crop.g = 0; }
@@ -5348,7 +5350,7 @@ if ((S._n + v.id) % 4 === 0) {
       if (D.t >= HOUR) {
         D.t = 0;
         for (const b of S.buildings.slice()) if (!b.ruin && b.type !== 'field' && b.type !== 'campfire') damage(b, 0.006 + rnd() * 0.01, 'was buried by the sand');
-        for (const v of S.villagers.slice()) if (!(v.task && (v.task.type === 'shelter' || v.task.type === 'sleep') && v.task.phase >= 1) && !v.under) { v.thirst = Math.max(0, v.thirst - 15); if (chance(0.25)) hurt(v, 5 + rnd() * 10, 'the sandstorm'); }
+        for (const v of S.villagers.slice()) if (!(v.task && (v.task.type === 'shelter' || v.task.type === 'sleep') && v.task.phase >= 1) && !v.under) { v.thirst = Math.max(0, v.thirst - 8); if (chance(0.08)) hurt(v, 3 + rnd() * 6, 'the sandstorm'); }
         const c = camp();
         if (c && c.fuel > 0 && chance(0.25)) { c.fuel = 0; c.outAt = S.elapsed; }
       }
