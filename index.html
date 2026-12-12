@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <title>Evolution Photo Frame</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <canvas id="overlay"></canvas>
+    <div id="hud"><div id="hud-town"></div><div id="hud-era"></div><div id="hud-date"></div></div>
+    <div id="ticker"></div>
+    <div id="inspector" class="hidden"></div>
+    <button id="gear" title="Debug panel (` key)">⚙</button>
+    <button id="graphs" title="Graphs and town statistics (G key)">📈</button>
+    <button id="chron" title="Chronicle: everything that has happened (H key)">📜</button>
+    <div id="modal" class="hidden"></div>
+  </div>
+  <aside id="debug" class="hidden"></aside>
+
+  <script src="js/core.js"></script>
+  <script src="js/names.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/data_ages.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/clock.js"></script>
+  <script src="js/gfx_base.js"></script>
+  <script src="js/gfx_build.js"></script>
+  <script src="js/gfx_life.js"></script>
+  <script src="js/gfx_ages.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/chronicle.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

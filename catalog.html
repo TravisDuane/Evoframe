@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Evolution Photo Frame: sprite catalogue</title>
+  <style>
+    body { margin: 0; background: #1b1e24; color: #e8e8e8; font-family: system-ui, sans-serif; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="sheet"></canvas>
+  <script src="js/core.js"></script>
+  <script src="js/names.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/data_ages.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/gfx_base.js"></script>
+  <script src="js/gfx_build.js"></script>
+  <script src="js/gfx_life.js"></script>
+  <script src="js/gfx_ages.js"></script>
+  <script>
+    'use strict';
+    const E = window.EVO, P = E.spr;
+    const SCALE = 3, PAD = 14, COLW = 1800;
+    const look = { skin: '#c99467', hair: '#4a2f1d', shirt: '#4a5d7a', pants: '#3a3a4a', hairStyle: 1, dress: false, height: 0.7 };
+    const look2 = { skin: '#f1d2b6', hair: '#a8743a', shirt: '#8b5a2b', pants: '#555', hairStyle: 2, dress: true, height: 0.3 };
+    const box = (w, h, fn, label) => ({ w, h, fn, label });
+    const ground = (c, w, h) => { c.fillStyle = '#5e8a44'; c.fillRect(0, h - 2, w, 2); c.fillStyle = '#7a5a3a'; c.fillRect(0, h - 1, w, 1); };
+    const BH = P.BOX_H;
+    // A building drawn into its full box, then cropped to the bottom `h` rows
+    const bld = (type, style, o, h, extra) => {
+      const w = (E.BUILD[type] ? E.BUILD[type].w : 20) * 2, bw = w + 24;
+      const tmp = document.createElement('canvas'); tmp.width = bw; tmp.height = BH;
+      const t = tmp.getContext('2d'); t.imageSmoothingEnabled = false;
+      P.building(t, type, style, w, o || {});
+      if (extra) extra(t, bw, w);
+      if (!h) {
+        const d = t.getImageData(0, 0, bw, BH).data;
+        let top = BH;
+        for (let y = 0; y < BH && top === BH; y++) for (let x = 0; x < bw; x++) if (d[(y * bw + x) * 4 + 3]) { top = y; break; }
+        h = Math.max(30, BH - top + 4);
+      }
+      const hh = h;
+      return box(bw, hh, (c) => {
+        if (E.BUILD[type] && E.BUILD[type].kind !== 'pond' && E.BUILD[type].kind !== 'dock') ground(c, bw, hh);
+        c.drawImage(tmp, 0, hh - BH);
+      });
+    };
+    const named = (b, label) => { b.label = label; return b; };
+    const sections = [];
+
+    const homes = [];
+    for (const st of Object.keys(E.STYLES)) for (const type of ['shelter', 'hut', 'house']) homes.push(named(bld(type, st, {}), `${E.STYLES[st].label} ${E.BUILD[type].label.toLowerCase()}`));
+    sections.push({ title: 'Homes: lean-to, hut, longhouse. Style follows the environment.', items: homes });
+
+    sections.push({ title: 'Building states', items: [
+      named(bld('hut', 'timber', { lit: true }, 0, (t) => { t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(20,30,70,0.45)'; t.fillRect(0, 0, 200, BH); }), 'Hut at night (lit)'),
+      named(bld('hut', 'log', { snowy: true }), 'Hut in snow'),
+      named(bld('hut', 'timber', { dmg: 0.45 }), 'Hut, worn'),
+      named(bld('hut', 'timber', { dmg: 0.7 }), 'Hut, neglected'),
+      named(bld('hut', 'timber', {}, 0, (t, bw, w) => { for (let i = 0; i < 4; i++) P.flames(t, 18 + i * (w / 4), BH - 18 - (i % 2) * 8, 1, 0.3 + i * 0.37, i); }), 'Hut on fire'),
+      named(bld('hut', 'timber', { burnt: 0.6, dmg: 0.45 }), 'Fire-damaged hut'),
+      named(bld('house', 'adobe', { burnt: 0.9, dmg: 0.7 }), 'Badly burnt longhouse'),
+    ] });
+
+    const works = [
+      named(bld('campfire', 'timber', {}, 40), 'Campfire (out)'),
+      named(bld('campfire', 'timber', {}, 40, (t, bw) => P.flames(t, bw >> 1, BH - 5, 1, 0.4, 3)), 'Campfire (lit)'),
+      named(bld('hearth', 'timber', {}, 40, (t, bw) => P.flames(t, bw >> 1, BH - 5, 1.3, 0.7, 5)), 'Stone hearth'),
+    ];
+    for (const [stage, gg, label] of [[0, 0, 'Field: fallow'], [1, 0, 'Field: sown'], [2, 0.6, 'Field: growing'], [3, 1, 'Field: ripe']]) works.push(named(bld('field', 'timber', { crop: { stage, g: gg } }, 34), label));
+    works.push(named(bld('fishpond', 'timber', { fish: 4, t: 1 }, 34), 'Fish pond'));
+    works.push(named(bld('smelter', 'timber', { active: true, t: 0 }, 52), 'Bronze smelter'));
+    works.push(named(bld('kiln', 'timber', { active: true, t: 0 }, 52), 'Kiln'));
+    sections.push({ title: 'Fire, farming and industry', items: works });
+
+    const civic = [];
+    for (const key of ['granary', 'shrine', 'temple', 'healer', 'well', 'tower', 'wall', 'hives', 'pen', 'loom', 'market', 'smithy', 'school', 'library', 'statue']) {
+      civic.push(named(bld(key, 'timber', { t: 0.2, active: true }, 0, key === 'pen' ? (t, bw) => { P.livestock(t, 'sheep', 22, BH - 1, 1, 0); P.livestock(t, 'goat', bw >> 1, BH - 1, -1, 1); P.livestock(t, 'chicken', bw - 22, BH - 1, 1, 0); } : null), E.BUILD[key].label));
+    }
+    civic.push(box(90, 44, (c) => { c.fillStyle = '#3a6aa0'; c.fillRect(0, 30, 90, 14); c.fillStyle = '#d4bc84'; c.fillRect(0, 28, 30, 16); P.boat(c, 60, 30, look, 0, true); }, 'Fishing boat'));
+    sections.push({ title: 'Public buildings', items: civic });
+
+    const eraSec = (era, label) => {
+      const items = [];
+      for (const k in E.BUILD) {
+        const d = E.BUILD[k];
+        if (d.era !== era) continue;
+        items.push(named(bld(k, 'timber', { lit: false, t: 0.3, active: true, hour: 10, min: 10, seed: 3 }), d.label));
+      }
+      if (items.length) sections.push({ title: label, items });
+    };
+    eraSec('iron', 'Iron Age'); eraSec('classical', 'Classical Age'); eraSec('medieval', 'Medieval Age'); eraSec('industrial', 'Industrial Age');
+    eraSec('electric', 'Electric Age'); eraSec('modern', 'Information Age'); eraSec('future', 'Future Age');
+    sections.push({ title: 'Later homes in other environments, and at night', items: [
+      named(bld('cottage', 'adobe', {}), 'Desert stone cottage'), named(bld('townhouse', 'log', { snowy: true }), 'Townhouse in snow'),
+      named(bld('terrace', 'timber', { lit: true }, 0, (t) => { t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(20,30,70,0.4)'; t.fillRect(0, 0, 200, BH); }), 'Terrace at night'),
+      named(bld('apartments', 'timber', { lit: true }, 0, (t) => { t.globalCompositeOperation = 'source-atop'; t.fillStyle = 'rgba(20,30,70,0.4)'; t.fillRect(0, 0, 200, BH); }), 'Apartments at night'),
+      named(bld('ecotower', 'timber', { lit: true }), 'Garden tower lit'), named(bld('office', 'timber', { lit: true }), 'Office tower lit'),
+    ] });
+    const veh = [];
+    veh.push(box(70, 30, (c) => { ground(c, 70, 30); P.cart(c, 30, 28, 1, 0.2, 3, true); }, 'Horse and cart'));
+    veh.push(box(50, 40, (c) => { ground(c, 50, 40); P.horse(c, 25, 38, 1, 0, '#6a4228'); P.person(c, 23, 25, look, { ay: 30, dir: 1, pose: 'sit', t: 0, id: 1, sex: 'M', hat: 'hood' }); }, 'Rider'));
+    veh.push(box(40, 20, (c) => { ground(c, 40, 20); P.car(c, 20, 18, 1, '#2a2a2e', 6); }, 'Vintage car'));
+    veh.push(box(40, 20, (c) => { ground(c, 40, 20); P.car(c, 20, 18, 1, '#c23a3a', 7); }, 'Modern car'));
+    veh.push(box(50, 24, (c) => { ground(c, 50, 24); P.bus(c, 25, 22, 1, '#d8a030'); }, 'Bus'));
+    veh.push(box(40, 30, (c) => P.hovercar(c, 20, 14, 1, '#3a8ad8', 0), 'Hover car'));
+    veh.push(box(130, 30, (c) => { ground(c, 130, 30); P.train(c, [{ x: 100, gy: 28, kind: 'loco' }, { x: 64, gy: 28, kind: 'car' }, { x: 28, gy: 28, kind: 'car' }], 5, 0, 1); }, 'Steam train'));
+    veh.push(box(130, 30, (c) => { ground(c, 130, 30); P.train(c, [{ x: 100, gy: 28, kind: 'loco' }, { x: 64, gy: 28, kind: 'car' }, { x: 28, gy: 28, kind: 'car' }], 8, 0, 1); }, 'Maglev'));
+    veh.push(box(40, 20, (c) => P.plane(c, 20, 10, 1), 'Aeroplane'));
+    veh.push(box(30, 80, (c) => { ground(c, 30, 80); P.rocket(c, 15, 60, 1, 0.3); }, 'Rocket launch'));
+    for (const k of ['sail', 'steam', 'container']) veh.push(box(90, 60, (c) => { c.fillStyle = '#3a6aa0'; c.fillRect(0, 50, 90, 10); P.ship(c, 45, 50, 1, k, 0); }, 'Ship: ' + k));
+    veh.push(box(24, 30, (c) => { ground(c, 24, 30); P.robot(c, 12, 28, 1, 0, true, 0); }, 'Robot'));
+    veh.push(box(20, 12, (c) => P.drone(c, 10, 6, 0), 'Drone'));
+    veh.push(box(20, 30, (c) => { ground(c, 20, 30); P.streetlamp(c, 8, 28, 6, true); }, 'Street lamp'));
+    veh.push(box(20, 36, (c) => { ground(c, 20, 36); P.powerpole(c, 9, 34, 6); }, 'Power pole'));
+    sections.push({ title: 'Vehicles and street furniture', items: veh });
+    const folk = [];
+    for (let era = 2; era <= 8; era++) for (const [sex, L] of [['M', look], ['F', look2]]) {
+      folk.push(box(40, 40, (c) => { ground(c, 40, 40); const [L2, hat] = P.eraLook(L, era, era * 7 + (sex === 'M' ? 1 : 2), sex); P.person(c, 18, 38, L2, { ay: 30, dir: 1, pose: 'stand', t: 0.1, id: era, sex, hat }); }, `${E.ERAS[era].label} ${sex === 'M' ? 'man' : 'woman'}`));
+    }
+    for (const era of [1, 4, 6, 7]) folk.push(box(40, 40, (c) => { ground(c, 40, 40); P.person(c, 18, 38, P.raiderLook(era, era), { ay: 30, dir: 1, pose: 'stand', t: 0.1, id: era, sex: 'M', tool: 'club', hat: era >= 7 ? 'cap' : 'hood', carry: 'goods' }); P.flames(c, 24, 16, 0.35, 0, 1); }, 'Raider, ' + E.ERAS[era].label));
+    sections.push({ title: 'People through the ages, and raiders', items: folk });
+    const life = [];
+    for (const [st, label] of [['cairn', 'Grave: stone cairn'], ['wood', 'Grave: wooden marker'], ['stone', 'Grave: headstone']]) life.push(box(28, 24, (c) => { ground(c, 28, 24); P.grave(c, 14, 22, st); }, label));
+    for (const k of ['sheep', 'goat', 'chicken']) life.push(box(28, 22, (c) => { ground(c, 28, 22); P.livestock(c, k, 14, 20, 1, 0); }, k[0].toUpperCase() + k.slice(1)));
+    life.push(box(64, 40, (c) => { ground(c, 64, 40); P.merchant(c, 40, 38, look2, 1, 0, false, 0); }, 'Travelling merchant'));
+    sections.push({ title: 'Graves, livestock and visitors', items: life });
+
+    const props = [];
+    for (const k of Object.keys(E.PROPS)) props.push(box(36, 40, (c) => { ground(c, 36, 40); P.prop(c, k, 18, 38, { food: 60, cooking: true, t: 0, color: '#b84a3a' }); }, E.PROPS[k].label));
+    props.push(box(64, 28, (c) => { ground(c, 64, 28); P.stockpile(c, 12, 26, { wood: 36, firewood: 12, food: 100, stone: 20 }); }, 'Stockpile'));
+    props.push(box(24, 18, (c) => { ground(c, 24, 18); P.trap(c, 8, 16, false); }, 'Snare'));
+    props.push(box(24, 18, (c) => { ground(c, 24, 18); P.trap(c, 8, 16, true); }, 'Snare with catch'));
+    sections.push({ title: 'Camp furniture and items', items: props });
+
+    const trees = [];
+    const seasons = ['spring', 'summer', 'autumn', 'winter'];
+    for (const kind of ['oak', 'pine', 'spruce', 'birch', 'palm', 'acacia', 'cactus']) {
+      for (let si = 0; si < 4; si++) trees.push(box(P.TREE_W, P.TREE_H, (c) => { ground(c, P.TREE_W, P.TREE_H); P.tree(c, kind, 0.6, si, 2, si === 3 && !['palm', 'cactus', 'acacia'].includes(kind), 0); }, `${kind}, ${seasons[si]}`));
+    }
+    trees.push(box(P.TREE_W, P.TREE_H, (c) => { ground(c, P.TREE_W, P.TREE_H); P.tree(c, 'oak', 0.6, 1, 1, false, 0); }, 'Sapling'));
+    trees.push(box(P.TREE_W, P.TREE_H, (c) => { ground(c, P.TREE_W, P.TREE_H); P.tree(c, 'oak', 0.6, 1, 0, false, 0); }, 'Stump'));
+    trees.push(box(32, 18, (c) => { ground(c, 32, 18); P.bush(c, 'berry', 5, 3, 1, false); }, 'Berry bush'));
+    trees.push(box(32, 18, (c) => { ground(c, 32, 18); P.bush(c, 'scrub', 4, 4, 1, false); }, 'Desert scrub'));
+    trees.push(box(32, 22, (c) => { ground(c, 32, 22); P.rock(c, 1, false, false, true); }, 'Mossy rock'));
+    trees.push(box(32, 22, (c) => { ground(c, 32, 22); P.rock(c, 1, false, true, false); }, 'Rock with ore'));
+    sections.push({ title: 'Trees and resources', items: trees });
+
+    const beasts = [];
+    for (const k of Object.keys(E.ANIMALS)) beasts.push(box(36, 30, (c) => { ground(c, 36, 30); P.animal(c, k, 18, 28, 1, 0, false, 1); }, E.ANIMALS[k].label));
+    for (const [pose, f, label] of [['stand', 0, 'Wolf standing'], ['run', 0, 'Wolf running 1'], ['run', 0.1, 'Wolf running 2'], ['run', 0.2, 'Wolf running 3'], ['howl', 0, 'Wolf howling']]) {
+      beasts.push(box(40, 30, (c) => { ground(c, 40, 30); P.wolf(c, 20, 28, 1, f, pose, false, 0, []); }, label));
+    }
+    sections.push({ title: 'Wildlife and wolves', items: beasts });
+
+    const people = [];
+    const P0 = (o) => box(40, 40, (c) => { ground(c, 40, 40); P.person(c, 18, 38, o.look || look, Object.assign({ ay: 30, dir: 1, pose: 'stand', t: 0.1, id: 0, sex: 'm' }, o)); }, o.label);
+    for (const [pose, tool, label] of [['stand', null, 'Standing'], ['sit', null, 'Sitting'], ['sleep', null, 'Sleeping'], ['chop', 'axe', 'Chopping wood'], ['chop', 'pick', 'Quarrying'], ['work', 'hammer', 'Building'], ['work', 'hoe', 'Farming'], ['craft', 'knife', 'Crafting'],
+      ['fight', 'club', 'Fighting'], ['spear', null, 'Hunting'], ['fish', null, 'Fishing'], ['panic', null, 'Panicking'], ['dance', null, 'Dancing'], ['cheer', null, 'Cheering']]) people.push(P0({ pose, tool, label }));
+    for (let f = 0; f < 4; f++) people.push(P0({ walk: true, t: f * 0.125, label: 'Walk frame ' + (f + 1) }));
+    people.push(P0({ look: look2, sex: 'f', bucket: true, label: 'Carrying a bucket' }));
+    people.push(P0({ carry: 'wood', label: 'Carrying wood' }));
+    people.push(P0({ carry: 'animal-deer', label: 'Carrying a deer' }));
+    people.push(P0({ cloak: true, label: 'Winter cloak' }));
+    people.push(P0({ look: look2, sex: 'f', ay: 8, label: 'Child' }));
+    people.push(P0({ look: look2, ay: 2, label: 'Toddler' }));
+    people.push(P0({ ay: 64, dir: -1, label: 'Elder' }));
+    people.push(P0({ hurt: true, label: 'Hurt' }));
+    for (const k of ['chat', '!', 'heart', 'smile', 'note', 'z', 'fish', 'sick', 'tear', 'book']) people.push(box(20, 18, (c) => P.icon(c, 8, 15, k, 0), `Icon: ${k}`));
+    sections.push({ title: 'People and their poses', items: people });
+
+    // Lay out
+    const cv = document.getElementById('sheet');
+    const items = [];
+    let x = PAD, y = PAD, rowH = 0, height = 0;
+    for (const sec of sections) {
+      if (x > PAD) { x = PAD; y += rowH + 26; rowH = 0; }
+      items.push({ title: sec.title, x: PAD, y });
+      y += 26;
+      for (const it of sec.items) {
+        const w = it.w * SCALE, h = it.h * SCALE;
+        const cellW = Math.max(w, 120);
+        if (x + cellW > COLW - PAD) { x = PAD; y += rowH + 26; rowH = 0; }
+        items.push({ it, x, y, w, h, cellW });
+        x += cellW + 16;
+        rowH = Math.max(rowH, h);
+      }
+      x = PAD + 1; height = y + rowH + 40;
+    }
+    cv.width = COLW; cv.height = height;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#1b1e24'; g.fillRect(0, 0, cv.width, cv.height);
+    g.imageSmoothingEnabled = false;
+    for (const o of items) {
+      if (o.title) { g.fillStyle = '#f0d070'; g.font = '600 15px system-ui, sans-serif'; g.fillText(o.title, o.x, o.y + 15); continue; }
+      const small = document.createElement('canvas');
+      small.width = o.it.w; small.height = o.it.h;
+      const sc = small.getContext('2d'); sc.imageSmoothingEnabled = false;
+      o.it.fn(sc);
+      g.fillStyle = '#9fb4c8'; g.fillRect(o.x, o.y, o.cellW, o.h);
+      g.drawImage(small, o.x + (o.cellW - o.w) / 2, o.y, o.w, o.h);
+      g.fillStyle = '#d8dce4'; g.font = '12px system-ui, sans-serif';
+      g.fillText(o.it.label, o.x, o.y + o.h + 14);
+    }
+    document.title = 'ready';
+  </script>
+</body>
+</html>
