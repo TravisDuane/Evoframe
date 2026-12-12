@@ -2,7 +2,7 @@
 
 A little pixel art world that lives in a photo frame on the wall.
 
-The idea is simple. Instead of photos, the frame shows a tiny civilisation that keeps going on its own, all day, every day. A small band of wanderers turns up with nothing, works out how to make fire, names their town and slowly grows from the Stone Age all the way to the Future. Or they don't, and they freeze, get eaten by wolves or burn the place down. Then a new band arrives and it starts again.
+The frame shows a tiny civilisation that keeps going on its own, all day, every day. A small band of wanderers turns up with nothing, works out how to make fire, names their town and slowly grows from the Stone Age all the way to the Future. Or they don't, and they freeze, get eaten by wolves or burn the place down. Then a new band arrives and it starts again.
 
 You don't play it, you just watch it. Walk past in the morning and they're having breakfast round the fire, come home and there's a new house, a wedding, a bushfire or a raid going on. You can tap on people to see who they are and what they're up to, but that's about it.
 
