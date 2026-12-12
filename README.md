@@ -19,6 +19,7 @@ It's built to run on a Raspberry Pi in a photo frame (a 1080p touch screen), but
 - **They learn things.** Each person has their own know-how (making fire, which plants are safe, tracking, fishing, building, healing, fire safety and more). They get better by doing things and pass it on when they talk to each other, tell stories or go to school. The first band has to work out how to make fire before anything else.
 - **Jobs and work.** Gathering, hunting with thrown spears and bows, fishing, farming, building, mining, smelting, cooking, teaching and so on. On weekdays they go to work, kids go to school.
 - **Things go wrong.** Wolves at night, bears, raiders, floods, bushfires, earthquakes, tornadoes, cyclones, tsunamis, sandstorms, sinkholes, meteors, droughts, plague, locusts, long winters. The longer a town lasts, the more trouble finds it, so most towns end somewhere around 60 to 120 days.
+- **The camera follows the drama.** It wanders around on its own, following whoever's doing something interesting. If something kicks off near town, like a raid, wolves going after someone, a fire, a fight, a rescue in a flood or a sinkhole opening up, it swings straight over so you see the story as it happens.
 - **Chronicle.** Everything that happens gets written down. Press H (or the scroll button) to search it, with tabs for achievements, deaths, family, building and danger.
 - **Graphs.** Press G for graphs of the town over time and how everyone died. When a town dies out you get a summary of the whole run.
 - **Saves itself.** It saves every 30 seconds and catches up on time the frame was turned off (up to 2 days).
@@ -33,6 +34,15 @@ It's built to run on a Raspberry Pi in a photo frame (a 1080p touch screen), but
 | ![Future](screenshots/future.png) A future town at dusk | ![Inspect](screenshots/inspect.png) Tap someone to see who they are and what they know |
 | ![Tornado](screenshots/tornado.png) A tornado tearing through | ![Meteor](screenshots/meteor.png) A meteor strike |
 | ![Chronicle](screenshots/chronicle.png) The chronicle | ![Graphs](screenshots/graphs.png) Graphs and stats |
+
+### Out past the edge of town
+
+Not everything is in the middle of town. Mines, quarries, factories, power stations, wind farms and the spaceport get built out on the edges, so it's worth having a look around.
+
+| | |
+|---|---|
+| ![Mine](screenshots/mine.png) A mine shaft, with the tunnels the miners dig underneath | ![Industry](screenshots/outskirts_industry.png) A power station, clock tower and hospital on the edge of an electric age town |
+| ![Wind farm](screenshots/outskirts_power.png) Wind turbines and an old windmill out on the steppe | ![Spaceport](screenshots/spaceport.png) The spaceport, with a rocket waiting on the pad |
 
 `catalog.html` shows every building, animal and person on one page:
 
@@ -49,6 +59,14 @@ A few handy links (add them to the end of the address):
 | `?fresh` | Starts a brand new random world |
 | `?seed=1234&biome=boreal` | Starts a particular world. Biomes are temperate, boreal, coastal, steppe and arid |
 | `?debug` | Opens with the debug panel showing |
+
+## The camera
+
+You don't need to touch it. The camera drifts around on its own and follows whoever's doing something worth watching: a hunt, a brawl at the pub, kids playing tag, a funeral, someone chopping down a tree.
+
+When something big happens in or near town it cuts straight to it. Raiders, wolves going after people, a building on fire, someone on a rampage, a flood rescue, a meteor or a sinkhole. It only does this when it's close to town, not for every wolf wandering around out on the edges, so it doesn't keep jumping about for nothing. At high speeds it pulls back to show the whole town instead.
+
+If you drag it somewhere yourself it leaves you alone for a minute and then goes back to following the action. Tap someone and it follows them. Press `C` to turn the auto camera off.
 
 ## Controls
 
