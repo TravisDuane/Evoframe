@@ -5170,17 +5170,20 @@ if ((S._n + v.id) % 4 === 0) {
       S.stock.food *= 0.85;
       log(`A wall of sand rolls over ${town}. The fields are buried.`, 'big');
     } else if (type === 'sinkhole') {
-      // Somewhere in or near town; the ground cracks and groans for a while first
+      // Anywhere on the map, big, and with hardly any warning: a short deep rumble, then the ground just goes
       const W = S.world;
-      for (let i = 0; i < 20; i++) {
-        D.x = Math.round(E.clamp(lo - 60 + rnd() * (hi - lo + 120), W.landMin + 30, W.landMax - 30));
-        if (!W.water[D.x] && Math.abs(D.x - W.creekX) > 40) break;
+      D.r = 18 + Math.round(rnd() * 18);
+      D.depth = 26 + Math.round(rnd() * 18);
+      for (let i = 0; i < 40; i++) {
+        D.x = Math.round(W.landMin + 40 + rnd() * (W.landMax - W.landMin - 80));
+        let wet = false;
+        for (let xx = D.x - D.r - 6; xx <= D.x + D.r + 6; xx++) if (W.water[xx]) { wet = true; break; }
+        if (!wet && Math.abs(D.x - W.creekX) > D.r + 20) break;
       }
-      D.r = 8 + Math.round(rnd() * 8);
-      D.depth = 14 + Math.round(rnd() * 10);
       D.phase = 'crack';
+      D.fallAt = 10 + rnd() * 30;
       D.until = S.elapsed + 3 * HOUR;
-      log(`The ground near ${town} is groaning and splitting open...`, 'big');
+      void lo; void hi; void town;
     } else if (type === 'meteor') {
       D.x = Math.round(E.clamp(townX() + (chance(0.5) ? -1 : 1) * (120 + rnd() * 360), S.world.landMin + 40, S.world.landMax - 40));
       if (S.world.water[D.x]) D.x += 60;
@@ -5353,10 +5356,10 @@ if ((S._n + v.id) % 4 === 0) {
     sinkhole(D, env, dt) {
       D.t += dt;
       if (D.phase === 'crack') {
-        // Rumbling: people nearby who notice get clear
-        if (chance(dt / 40)) S.quake = { until: S.elapsed + 3, mag: 0.15 };
-        if (chance(dt / 20)) for (const v of S.villagers) if (Math.abs(v.x - D.x) < D.r + 25 && chance(0.4 + 0.4 * know(v, 'weather'))) scatter(v, D.x, D.r + 40);
-        if (D.t > 900 + rnd() * 600) {
+        // A few seconds of rumbling: only the quickest (or those who read the land well) get clear in time
+        if (!D.rumbled) { D.rumbled = true; S.quake = { until: S.elapsed + D.fallAt, mag: 0.35 }; }
+        if (chance(dt / 4)) for (const v of S.villagers) if (Math.abs(v.x - D.x) < D.r + 10 && chance(0.15 + 0.5 * know(v, 'weather'))) scatter(v, D.x, D.r + 30);
+        if (D.t > D.fallAt) {
           D.phase = 'fall';
           const W = S.world, x0 = D.x;
           // The ground drops away into a steep pit
@@ -5364,7 +5367,7 @@ if ((S._n + v.id) % 4 === 0) {
             const x = x0 + dx;
             if (x < 1 || x >= W.W - 1 || W.water[x]) continue;
             const k = 1 - Math.pow(Math.abs(dx) / D.r, 4);
-            W.ground[x] = Math.min(190, W.ground[x] + Math.round(D.depth * k));
+            W.ground[x] = Math.min(176, W.ground[x] + Math.round(D.depth * k));
           }
           W.ver++;
           W.nodes = W.nodes.filter((n) => Math.abs(n.x - x0) > D.r + 1);
@@ -5384,7 +5387,9 @@ if ((S._n + v.id) % 4 === 0) {
             else if (d < D.r + 60) scatter(v, x0, 50);
           }
           fxEvent({ type: 'collapse', x: x0 }); fxEvent({ type: 'collapse', x: x0 - D.r / 2 }); fxEvent({ type: 'collapse', x: x0 + D.r / 2 });
-          log(`With a roar the ground gives way! A sinkhole opens up in ${S.townName}${lost ? ` and swallows ${lost} building${lost > 1 ? 's' : ''}` : ''}.`, 'big');
+          const [lo2, hi2] = townSpan();
+          const where = x0 > lo2 - 30 && x0 < hi2 + 30 ? `in ${S.townName}` : `${x0 < lo2 ? 'out west' : 'out east'} of ${S.townName}`;
+          log(`Without warning the ground gives way! A huge sinkhole opens up ${where}${lost ? ` and swallows ${lost} building${lost > 1 ? 's' : ''}` : ''}.`, 'big');
           D.until = S.elapsed + HOUR;
         }
       }
