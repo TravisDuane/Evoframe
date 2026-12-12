@@ -62,7 +62,7 @@ A few handy links (add them to the end of the address):
 
 ## The camera
 
-You don't need to touch it. The camera drifts around on its own and follows whoever's doing something worth watching: a hunt, a brawl at the pub, kids playing tag, a funeral, someone chopping down a tree.
+You don't need to touch it. The camera picks someone who's out and about in town and follows them for a minute or two. When they go inside, go to bed or head off out of town, it picks someone else. If everyone's asleep it sits on the middle of town.
 
 When something big happens in or near town it cuts straight to it. Raiders, wolves going after people, a building on fire, someone on a rampage, a flood rescue, a meteor or a sinkhole. It only does this when it's close to town, not for every wolf wandering around out on the edges, so it doesn't keep jumping about for nothing. At high speeds it pulls back to show the whole town instead.
 
