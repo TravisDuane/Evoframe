@@ -104,3 +104,8 @@ body.nomenu #hud, body.nomenu #graphs, body.nomenu #chron { display: none !impor
 body.nomenu #gear { opacity: 0; }
 body.nomenu #gear:hover { opacity: 0.3; }
 body.notext #ticker { display: none !important; }
+
+/* Shown while it plays through the time the frame was switched off */
+#catchup { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none; z-index: 6;
+  background: rgba(10, 12, 18, 0.85); color: #f0f0e8; padding: 14px 22px; border-radius: 10px; font-size: 18px; text-align: center; }
+#catchup.show { display: block; }

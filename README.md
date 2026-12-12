@@ -22,7 +22,7 @@ It's built to run on a Raspberry Pi in a photo frame (a 1080p touch screen), but
 - **The camera follows the drama.** It wanders around on its own, following whoever's doing something interesting. If something kicks off near town, like a raid, wolves going after someone, a fire, a fight, a rescue in a flood or a sinkhole opening up, it swings straight over so you see the story as it happens.
 - **Chronicle.** Everything that happens gets written down. Press H (or the scroll button) to search it, with tabs for achievements, deaths, family, building and danger.
 - **Graphs.** Press G for graphs of the town over time and how everyone died. When a town dies out you get a summary of the whole run.
-- **Saves itself.** It saves every 30 seconds and catches up on time the frame was turned off (up to 2 days).
+- **Saves itself.** It saves every 30 seconds. If the frame gets turned off or loses power, it plays through the time it missed in fast forward when it comes back on (up to 2 weeks, anything longer is skipped), then carries on.
 
 ## Screenshots
 
