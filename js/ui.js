@@ -140,7 +140,13 @@
       const k = 0.9, damp = 2 * Math.sqrt(k);
       cam.v += ((desired - cam.x) * k - cam.v * damp) * Math.min(rdt, 0.1);
       // Racing over to an event: a quicker pan than the usual drift
-      if (cam.rush > 0) { cam.rush -= rdt; cam.tx = target; cam.v += ((desired - cam.x) * 6 - cam.v * 4) * Math.min(rdt, 0.1); }
+      const gap = desired - cam.x;
+      if (cam.rush > 0 && Math.abs(gap) > W * 0.4) {
+        // Far away: sweep over fast, covering most of the distance in well under a second, then settle in
+        cam.tx = target;
+        cam.x += gap * Math.min(1, rdt * 5);
+        cam.v = Math.sign(gap) * 45;
+      } else if (cam.rush > 0) { cam.rush -= rdt; cam.tx = target; cam.v += (gap * 6 - cam.v * 4) * Math.min(rdt, 0.1); }
       cam.v = E.clamp(cam.v, cam.rush > 0 ? -220 : -45, cam.rush > 0 ? 220 : 45);
       if (Math.abs(desired - cam.x) < 0.05 && Math.abs(cam.v) < 0.05) cam.v = 0;
       cam.x += cam.v * rdt;

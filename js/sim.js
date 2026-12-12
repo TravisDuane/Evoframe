@@ -5174,8 +5174,9 @@ if ((S._n + v.id) % 4 === 0) {
     } else if (type === 'sinkhole') {
       // Anywhere on the map, big, and with hardly any warning: a short deep rumble, then the ground just goes
       const W = S.world;
-      D.r = 18 + Math.round(rnd() * 18);
-      D.depth = 26 + Math.round(rnd() * 18);
+      // Wide but not deep: a broad bowl of collapsed ground
+      D.r = 26 + Math.round(rnd() * 24);
+      D.depth = 8 + Math.round(rnd() * 6);
       for (let i = 0; i < 40; i++) {
         D.x = Math.round(W.landMin + 40 + rnd() * (W.landMax - W.landMin - 80));
         let wet = false;
