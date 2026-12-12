@@ -97,3 +97,10 @@ body { display: flex; }
 .log .bad { color: #f08a7a; }
 .log .good { color: #8ad08a; }
 .log .big { color: #f0d070; }
+
+/* Debug options: hide the menu buttons and HUD, hide the text pop-ups.
+   The gear stays where it is (invisible) so the debug panel can still be opened with a tap in the top corner. */
+body.nomenu #hud, body.nomenu #graphs, body.nomenu #chron { display: none !important; }
+body.nomenu #gear { opacity: 0; }
+body.nomenu #gear:hover { opacity: 0.3; }
+body.notext #ticker { display: none !important; }

@@ -42,14 +42,7 @@
   }
 
   // ---------- Camera ----------
-  function eventX(S) {
-    const D = S.disaster, C = S.crisis;
-    if (S.raiders && S.raiders.length) return S.raiders[0].x;
-    if (D && (D.type === 'tornado' || D.type === 'wildfire' || D.type === 'meteor' || D.type === 'sinkhole')) return D.x;
-    if (D && D.type === 'tsunami') return D.phase === 'wave' ? D.front : S.world.landMax - 60;
-    if (C && C.type === 'locusts') return C.x;
-    return null;
-  }
+
   // Something exciting happening in or close to town (not out on the far edges): the camera cuts to it
   function hotEvent(S) {
     const bs = S.buildings.filter((b) => !b.ruin);
@@ -76,32 +69,35 @@
     if (drama) return { key: 'drama' + drama.id, focus: { kind: 'villager', id: drama.id } };
     return null;
   }
+  // Who the camera follows when nothing big is going on: one person who is out and about, preferably in town.
+  // It sticks with them for a good while, and only moves on when they go inside, fall asleep or wander far off.
+  const INDOOR = { sleep: 1, rest: 1, shelter: 1, ko: 1 };
+  function watchable(S, v, lo, hi) {
+    if (!v || !v.alive || v.under || v.boat) return false;
+    const t = v.task;
+    if (t && INDOOR[t.type] && t.phase >= 1) return false;
+    if (t && t.phase >= 1 && ['work', 'study', 'school', 'outing', 'teach', 'duty'].indexOf(t.type) >= 0) return false;
+    return v.x > lo - 150 && v.x < hi + 150;
+  }
+  function townRange(S) {
+    const bs = S.buildings.filter((b) => !b.ruin);
+    return bs.length ? [Math.min(...bs.map((b) => b.x)), Math.max(...bs.map((b) => b.x))] : [S.world.centerX - 100, S.world.centerX + 100];
+  }
   function chooseFocus(S) {
-    cam.focusT = 25 + Math.random() * 30;
+    cam.focusT = 60 + Math.random() * 60;
     cam.focusX = null;
     cam.focusFn = null;
-    if (eventX(S) != null && Math.random() < 0.85) { cam.focus = null; cam.focusFn = () => eventX(E.sim.state); return; }
-    // Wolves hunting are worth watching; wolves asleep less so
-    const hunting = S.packs.find((p) => p.state === 'chase' || p.state === 'stalk' || p.state === 'feed');
-    if (hunting && Math.random() < 0.8) { const w = S.wolves.find((q) => q.pack === hunting.id); if (w) { cam.focus = { kind: 'wolf', id: w.id }; return; } }
-    if (S.wolves.length && Math.random() < 0.5) { cam.focus = { kind: 'wolf', id: S.wolves[0].id }; return; }
-    const bear = S.animals.find((a) => a.kind === 'bear');
-    if (bear && Math.random() < 0.6) { cam.focus = { kind: 'animal', id: bear.id }; return; }
-    const burning = S.buildings.find((b) => b.fire > 0 && !b.ruin);
-    if (burning) { cam.focus = { kind: 'building', id: burning.id }; return; }
-    if (S.visitor && S.visitor.playing && Math.random() < 0.5) { cam.focus = { kind: 'visitor', id: S.visitor.id }; return; }
-    // Otherwise pick someone, favouring whoever is doing something interesting
-    const INTEREST = { brawl: 12, rescue: 12, escape: 10, fight: 10, flee: 6, cheer: 4, search: 6, lost: 6, bury: 5, hunt: 3, swim: 3, stroll: 3, dig: 3, gear: 2,
-      bucket: 6, panic: 4, trapped: 8, clearmine: 6, meal: 1.5, outing: 2.5, gather: 1, fruit: 1.5, skip: 2, tag: 2, story: 2, butcher: 2, dismantle: 2, mourn: 2 };
-    if (S.villagers.length && Math.random() < 0.8) {
-      let tot = 0;
-      const ws = S.villagers.map((v) => { const t = v.task; let k = t ? INTEREST[t.type] || 0.6 : 0.4; if (t && t.type === 'gather' && t.res === 'wood' && t.phase === 1) k = 1.5; if (v.under) k *= 0.5; tot += k; return k; });
-      let r = Math.random() * tot;
-      for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r <= 0) { cam.focus = { kind: 'villager', id: S.villagers[i].id }; return; } }
-    }
-    const c = S.buildings.find((b) => b.type === 'campfire' && !b.ruin);
-    cam.focus = c ? { kind: 'building', id: c.id } : null;
-    cam.focusX = S.world.centerX;
+    const [lo, hi] = townRange(S);
+    // Someone awake and outside, near town. Grown-ups first, then anyone.
+    const pool = S.villagers.filter((v) => watchable(S, v, lo, hi));
+    const adults = pool.filter((v) => E.sim.age(v) >= 14);
+    const list = adults.length ? adults : pool;
+    if (list.length) { const v = list[Math.floor(Math.random() * list.length)]; cam.focus = { kind: 'villager', id: v.id }; return; }
+    // Everyone's in bed: rest on the middle of town
+    const c = S.buildings.find((b) => E.BUILD[b.type].kind === 'fire' && !b.ruin);
+    cam.focus = null;
+    cam.focusX = c ? c.x : (lo + hi) / 2;
+    cam.focusT = 20;
   }
   // Smooth camera: a critically damped spring follows a target that itself moves smoothly.
   function updateCamera(S, rdt) {
@@ -129,7 +125,9 @@
         }
         let fe = entity(cam.focus);
         const evx = cam.focusFn ? cam.focusFn() : null;
-        if ((!fe && cam.focusX == null && evx == null) || cam.focusT <= 0) { chooseFocus(S); fe = entity(cam.focus); }
+        // Following someone who has gone inside, fallen asleep or wandered off: pick someone else (unless it's an event)
+        const lost = cam.focus && cam.focus.kind === 'villager' && !cam.hotKey && (() => { const [lo, hi] = townRange(S); return !watchable(S, fe, lo, hi); })();
+        if ((!fe && cam.focusX == null && evx == null) || cam.focusT <= 0 || lost) { chooseFocus(S); fe = entity(cam.focus); }
         const evx2 = cam.focusFn ? cam.focusFn() : null;
         target = fe ? fe.x : evx2 != null ? evx2 : cam.focusX != null ? cam.focusX : S.world.centerX;
       }
@@ -406,7 +404,19 @@
     ['sandstorm', 'Sandstorm'], ['meteor', 'Meteor'], ['sinkhole', 'Sinkhole'], ['drought', 'Drought'], ['plague', 'Plague'], ['locusts', 'Locusts'],
     ['longwinter', 'Long winter'], ['blight', 'Crop blight'], ['heatwave', 'Heatwave'], ['raid', 'Raiders']];
   const OPTS = [['labels', 'Task labels (L)'], ['needs', 'Need bars (B)'], ['nodes', 'Resource info (N)'], ['hitbox', 'Hitboxes'],
-    ['nolight', 'Disable lighting'], ['autocam', 'Auto camera (C)'], ['hud', 'HUD']];
+    ['nolight', 'Disable lighting'], ['autocam', 'Auto camera (C)'], ['hud', 'HUD'],
+    ['nomenu', 'Hide menu buttons and HUD'], ['notext', 'Hide text pop-ups']];
+  // The two "hide" options are remembered between restarts, so a frame on the wall stays clean
+  const VIEW_KEY = 'evoframe.view.v1';
+  function applyView() {
+    document.body.classList.toggle('nomenu', !!E.app.opts.nomenu);
+    document.body.classList.toggle('notext', !!E.app.opts.notext);
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ nomenu: !!E.app.opts.nomenu, notext: !!E.app.opts.notext })); } catch (e) { /* ignore */ }
+  }
+  function loadView() {
+    try { const v = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}'); E.app.opts.nomenu = !!v.nomenu; E.app.opts.notext = !!v.notext; } catch (e) { /* ignore */ }
+    applyView();
+  }
 
   function buildDebug() {
     const biomes = Object.keys(E.BIOMES).map((k) => `<option value="${k}">${E.BIOMES[k].label}</option>`).join('');
@@ -450,7 +460,7 @@
     d.addEventListener('input', (e) => { if (e.target.id === 'in-brush') { terrain.size = +e.target.value; $('#dbg-brush').textContent = e.target.value; } });
     d.addEventListener('change', (e) => {
       const o = e.target.dataset.opt;
-      if (o) { E.app.opts[o] = e.target.checked; if (o === 'autocam') cam.auto = e.target.checked; }
+      if (o) { E.app.opts[o] = e.target.checked; if (o === 'autocam') cam.auto = e.target.checked; if (o === 'nomenu' || o === 'notext') applyView(); }
       if (e.target.id === 'in-diff') E.sim.debug.difficulty(e.target.value);
     });
     $('#importfile').addEventListener('change', (e) => {
@@ -576,6 +586,7 @@
   // ---------- Public ----------
   E.ui = {
     init() {
+      loadView();
       buildDebug();
       bindInput();
       E.onLog = onLog;

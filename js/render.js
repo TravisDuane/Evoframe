@@ -304,6 +304,8 @@
   function poseOf(S, v) {
     const t = v.task;
     if (v.swimming) return [v.swimming === 2 ? 'drown' : 'swim'];
+    // Waving to a friend who is actually there
+    if (v.greet && v.greet.until > S.elapsed && !v.walk && S.villagers.some((o) => o.id === v.greet.id && Math.abs(o.x - v.x) < 16)) return ['wave'];
     if (!t) return ['stand'];
     const p1 = t.phase === 1, p2 = t.phase === 2;
     switch (t.type) {
@@ -317,7 +319,7 @@
       case 'meal': return [p2 ? 'eat' : 'stand'];
       case 'gear': return [p2 ? 'craft' : 'stand', 'hammer'];
       case 'firestart': return [p2 ? 'craft' : 'stand'];
-      case 'lookabout': return [p2 && Math.floor(fx.t * 0.7 + v.id) % 4 === 0 ? 'wave' : 'stand'];
+      case 'lookabout': return ['stand'];
       case 'bury': return [t.phase === 3 ? 'dig' : t.phase === 1 ? 'craft' : 'stand'];
       case 'butcher': return [p1 ? 'craft' : 'stand', 'knife'];
       case 'dismantle': return p1 ? ['work', 'hammer'] : ['stand'];

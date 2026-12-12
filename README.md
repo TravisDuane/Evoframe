@@ -68,6 +68,8 @@ When something big happens in or near town it cuts straight to it. Raiders, wolv
 
 If you drag it somewhere yourself it leaves you alone for a minute and then goes back to following the action. Tap someone and it follows them. Press `C` to turn the auto camera off.
 
+For a clean picture on the wall, the debug panel has **Hide menu buttons and HUD** and **Hide text pop-ups**. They're remembered when the frame restarts. The gear is still there in the top right corner (just invisible), so tap there to get the debug panel back.
+
 ## Controls
 
 It's meant to be left alone, but:

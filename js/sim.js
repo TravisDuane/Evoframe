@@ -525,6 +525,8 @@
         }
       }
     }
+    // Stopping to wave to someone
+    if (t && v.greet && v.greet.until > S.elapsed && CALM[t.type]) { const g = vById(v.greet.id); if (g) v.dir = Math.sign(g.x - v.x) || v.dir; return false; }
     // People don't march in straight lines: now and then they stop, glance about, and carry on
     if (t && CALM[t.type] && Math.abs(dx) > 20) {
       if (v.pauseT > 0) { v.pauseT -= dt; if (chance(dt / 1.5)) v.dir = -v.dir; return false; }
@@ -676,12 +678,38 @@
     return null;
   }
 
+  // ---------- Noticing each other ----------
+  // People keep an eye on who's around them. A friend or family member passing close by gets a wave (and waves back);
+  // anyone else gets a glance. Nobody waves at thin air.
+  const BUSY = { flee: 1, fight: 1, escape: 1, rescue: 1, bucket: 1, panic: 1, brawl: 1, ko: 1, rampage: 1, stalk: 1, sleep: 1, rest: 1, shelter: 1, trapped: 1, lost: 1, swim: 1 };
+  const awakeOutside = (o) => o.alive && !o.under && !o.boat && !o.swimming && !(o.task && BUSY[o.task.type]) && !sleepsIn(o);
+  function senseOthers(v, ay) {
+    if (ay < 3 || !awakeOutside(v) || (v.greet && v.greet.until > S.elapsed)) return;
+    if (S.elapsed - (v.greetT || -1e9) < 1200) return;
+    let o = null, bd = 12;
+    for (const q of S.villagers) {
+      if (q === v || !awakeOutside(q)) continue;
+      const d = Math.abs(q.x - v.x);
+      if (d < bd) { bd = d; o = q; }
+    }
+    if (!o) return;
+    v.greetT = S.elapsed;
+    const known = isKin(v, o) || relOf(v, o) >= 15;
+    v.dir = Math.sign(o.x - v.x) || v.dir;
+    if (!known || relOf(v, o) < -20) return; // just a glance
+    if (v.greetId === o.id && S.elapsed - (v.greetAt || -1e9) < 3 * HOUR) return; // already said hello today
+    v.greet = { id: o.id, until: S.elapsed + 2.5 }; v.greetId = o.id; v.greetAt = S.elapsed;
+    if (!(o.greet && o.greet.until > S.elapsed)) { o.greet = { id: v.id, until: S.elapsed + 2.5 }; o.dir = Math.sign(v.x - o.x) || o.dir; o.greetT = S.elapsed; o.greetId = v.id; o.greetAt = S.elapsed; }
+    addRel(v, o, 0.5); addRel(o, v, 0.5);
+  }
+
   // ---------- Needs & per-step update ----------
   function updateVillager(v, env, dt) {
     const ay = age(v);
     const t = v.task;
     if (t && t.phase >= 1 && (S._n + v.id) % 4 === 0) { const kk = knowFor(t); if (kk) learn(v, kk, dt * 4 / HOUR * 0.025); }
     if ((S._n + v.id) % 10 === 0 && gearOf(v, 'light') && lightOf(v)) useGear(v, 'light', dt * 10 / HOUR);
+    if ((S._n + v.id) % 6 === 0) senseOthers(v, ay);
     const sleeping = t && t.type === 'sleep' && t.phase === 1;
     v.walk = false;
     if (v.hurtT > 0) v.hurtT = Math.max(0, v.hurtT - dt);
